@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemgle</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--key:#262b36;--line:#2f3542;--text:#e8ebf2;--mute:#8a93a6;--acc:#4f6df0;--good:#2fb36b;--bad:#c2495a;--warn:#d9a441}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,Segoe UI,sans-serif;display:flex;justify-content:center;padding:14px}
+.wrap{width:100%;max-width:440px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+h1{font-size:24px;margin:0;display:flex;gap:8px;align-items:center}h1 i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:inline-block;text-align:center;font-style:normal;line-height:28px;font-size:16px}
+.ib{background:none;border:0;color:var(--mute);font-size:20px;cursor:pointer;margin-left:8px}.ib:hover{color:var(--text)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.top{display:flex;justify-content:space-between;font:11px ui-monospace,monospace;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.q{font-size:19px;font-weight:700;margin:8px 0 12px}
+.imgbox{width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#0c0e12;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+canvas{width:100%;height:100%;transition:filter .6s}
+.hint{margin-top:12px;font-size:14px;color:var(--text);display:flex;flex-direction:column;gap:4px;min-height:20px}
+.hint span{color:var(--mute)}.hint b{color:var(--warn)}
+.foot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font:12px ui-monospace,monospace;color:var(--mute)}
+.foot button{background:none;border:0;color:var(--mute);font-size:14px;cursor:pointer}.foot button:hover{color:var(--text)}
+.timerrow{display:flex;justify-content:space-between;align-items:flex-end;margin:14px 0 8px}
+#timer{font:48px ui-monospace,monospace;color:var(--mute)}#timer.run{color:var(--text)}
+.best{font-size:12px;color:var(--mute)}
+.rows{display:flex;flex-direction:column;gap:8px}
+.row{height:46px;border:2px solid var(--line);border-radius:10px;display:flex;align-items:center;padding:0 14px;font-size:16px;justify-content:space-between}
+.row.bad{background:#2a1a20;border-color:var(--bad)}.row.good{background:#12291d;border-color:var(--good)}.row.close{border-color:var(--warn)}
+.row small{color:var(--mute)}
+.inputbar{display:flex;gap:8px;margin-top:12px;position:relative}
+input[type=text]{flex:1;background:var(--key);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:13px;font-size:16px;outline:none}
+input:focus{border-color:var(--acc)}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 18px;font-size:16px;cursor:pointer;font-weight:600}
+.btn.sec{background:var(--key);color:var(--text)}.btn:disabled{opacity:.4}
+#sugg{position:absolute;bottom:52px;left:0;right:70px;background:var(--card);border:1px solid var(--line);border-radius:10px;max-height:180px;overflow:auto;display:none;z-index:5}
+#sugg div{padding:10px 13px;cursor:pointer}#sugg div:hover{background:var(--key)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.choices button{background:var(--key);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;cursor:pointer}.choices button:hover{border-color:var(--acc)}.choices button:disabled{opacity:.3}
+.stats{margin-top:14px}.stats h3{margin:0 0 8px;font-size:13px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.grid3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;margin-bottom:10px}
+.grid3 div{background:var(--key);border-radius:10px;padding:8px 4px}.grid3 b{display:block;font:16px ui-monospace,monospace}.grid3 span{font-size:10px;color:var(--mute);text-transform:uppercase}
+.hist{display:flex;flex-direction:column;gap:4px;font:13px ui-monospace,monospace}
+.hist div{display:flex;justify-content:space-between;padding:6px 10px;background:var(--key);border-radius:8px}
+.hist .f{color:var(--bad)}.hist .b{color:var(--good)}.hist .w{color:var(--warn)}
+.result{margin-top:12px;padding:12px;border-radius:12px;text-align:center;font-size:15px}
+.result.win{background:#12291d;border:1px solid var(--good)}.result.lose{background:#2a1a20;border:1px solid var(--bad)}
+.result big{display:block;font-size:22px;font-weight:700;margin:2px 0}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;max-width:430px;width:92%;padding:20px;max-height:88vh}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0 0 12px}dialog label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+dialog input[type=range]{width:140px}dialog select,dialog input[type=number],dialog input[type=color],dialog input.t{background:var(--key);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px}
+dialog input.t{width:140px}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.cats label{border:0;padding:0}.cats span{display:inline-block;padding:5px 10px;border-radius:99px;background:var(--key);font-size:12px;cursor:pointer;border:1px solid var(--line)}
+.cats input{display:none}.cats input:checked+span{background:var(--acc);border-color:var(--acc)}
+.sec-t{margin:14px 0 4px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.modes{display:flex;gap:6px;margin-bottom:10px}.modes button{background:var(--key);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px}.modes button.on{background:var(--acc);border-color:var(--acc);color:#fff}.modes input{flex:1;min-width:0;background:var(--key);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:8px;font-size:13px}.seedline{margin-top:10px;font:12px ui-monospace,monospace;color:var(--mute)}.seedline b{color:var(--text)}.seedline button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:6px;cursor:pointer;font-size:11px}</style></head><body>
+<div class="wrap">
+<header><h1><i>◆</i>Gemgle</h1><div><button class="ib" id="bHelp">?</button><button class="ib" id="bStats">▮▮</button><button class="ib" id="bSet">⚙</button></div></header>
+
+<div class="modes"><button id="mR">Random</button><button id="mD">Daily</button><input id="seedIn" placeholder="Enter seed"><button id="mS">Play seed</button></div>
+<div class="modes" id="lv"><button data-l="easy">Easy</button><button data-l="normal">Normal</button><button data-l="hard">Hard</button></div>
+<div class="card">
+ <div class="top"><span id="cat">THE GEM VAULT</span><span id="mode">RANDOM GEM</span></div>
+ <div class="q" id="question">What gem is this?</div>
+ <div class="imgbox"><canvas id="cv" width="480" height="480"></canvas></div>
+ <div class="hint" id="hints"></div>
+ <div id="result"></div>
+ <div class="foot"><span id="guessCount">0 of 5 guesses used</span><button id="bNew">New gem</button></div>
+</div>
+
+<div class="seedline">Seed: <b id="seedShow">–</b> <button id="cpSeed">copy</button> <span id="seedMsg"></span></div>
+<div class="timerrow"><div id="timer">0:00.00</div><div class="best" id="bestLine">No best yet</div></div>
+<div class="rows" id="rows"></div>
+<div id="inputArea"></div>
+
+<div class="card stats" id="statsCard">
+ <h3>Session stats</h3>
+ <div class="grid3"><div><b id="sBest">–</b><span>Best</span></div><div><b id="sWorst">–</b><span>Worst</span></div><div><b id="sAvg">–</b><span>Average</span></div><div><b id="sWins">0/0</b><span>Solved</span></div></div>
+ <h3>Last 10 times</h3><div class="hist" id="hist"><div><span>No gems solved yet</span></div></div>
+</div>
+</div>
+
+<dialog id="dHelp"><h2>How to play</h2><p>Guess the gem from the blurry picture. Each wrong guess unblurs it a bit and reveals a light hint. The timer starts when the gem appears and stops when you get it right. Everything is customizable in ⚙ Settings.</p><button class="btn" onclick="dHelp.close()" style="padding:10px 18px">Got it</button></dialog>
+
+<dialog id="dSet"><h2>Settings</h2>
+<div class="sec-t">Game rules</div>
+<label>Max guesses <input type="number" id="oGuesses" min="1" max="12"></label>
+<label>Starting blur (px) <input type="range" id="oBlur" min="4" max="60"></label>
+<label>Blur style <select id="oStyle"><option value="blur">Blur</option><option value="pixel">Pixelate</option><option value="gray">Blur + grayscale</option><option value="zoom">Blur + zoomed in</option></select></label>
+<label>Hints <select id="oHints"><option value="1">Every guess</option><option value="0">Off</option></select></label>
+<label>Start with a free hint <input type="checkbox" id="oStart"></label>
+<label>Hint style <select id="oHintStyle"><option value="light">Light (default)</option><option value="strong">Stronger</option></select></label>
+<label>Answer input <select id="oInput"><option value="type">Type (autocomplete)</option><option value="choice">Multiple choice</option></select></label>
+<label>Choice count <input type="number" id="oChoices" min="3" max="12"></label>
+<label>Allow repeats this session <input type="checkbox" id="oRepeat"></label>
+<label>Auto-start next gem after win <input type="checkbox" id="oAuto"></label>
+<label>Time limit per gem (sec, 0 = none) <input type="number" id="oLimit" min="0" max="600"></label>
+<label>Time penalty per wrong guess (sec) <input type="number" id="oPen" min="0" max="60"></label>
+<div class="sec-t">Gem pool</div><div class="cats" id="oCats"></div>
+<label>One-word gems only <input type="checkbox" id="oOne"></label>
+<label>Difficulty <select id="oDiff"><option value="0">All gems</option><option value="1">Easy (common)</option><option value="2">Hard (rare)</option></select></label>
+<div class="sec-t">Look</div>
+<label>Accent colour <input type="color" id="oAcc"></label>
+<label>Theme <select id="oTheme"><option value="dark">Dark</option><option value="light">Light</option><option value="black">OLED black</option></select></label>
+<label>Show timer <input type="checkbox" id="oShowTimer"></label>
+<label>Show live timer digits <input type="checkbox" id="oLive"></label>
+<label>Show stats panel <input type="checkbox" id="oShowStats"></label>
+<label>Reveal gem info when finished <input type="checkbox" id="oInfo"></label>
+<label>Gem background <select id="oBg"><option value="dark">Dark</option><option value="light">Light</option><option value="velvet">Velvet</option></select></label>
+<label>Rotate/tilt gem shape randomly <input type="checkbox" id="oRot"></label>
+<div class="sec-t">Add your own gem</div>
+<label>Name <input class="t" id="cName" placeholder="Zircon"></label>
+<label>Colour 1 <input type="color" id="cC1" value="#66ccff"></label>
+<label>Colour 2 <input type="color" id="cC2" value="#2255aa"></label>
+<label>Shape <select id="cShape"></select></label>
+<label>Hint <input class="t" id="cHint" placeholder="Often a diamond stand-in"></label>
+<button class="btn sec" id="cAdd" style="padding:10px;margin-top:8px;width:100%">Add gem</button>
+<div style="display:flex;gap:8px;margin-top:16px"><button class="btn sec" id="bReset" style="padding:10px">Reset session</button><button class="btn" id="bSave" style="padding:10px;flex:1">Save &amp; new gem</button></div>
+</dialog>
+
+<script>(function(){function mk(){var d={};return{getItem:k=>k in d?d[k]:null,setItem:(k,v)=>{d[k]=String(v)},removeItem:k=>{delete d[k]}}}['localStorage','sessionStorage'].forEach(function(n){try{window[n].setItem('t','1');window[n].removeItem('t')}catch(e){try{Object.defineProperty(window,n,{value:mk(),configurable:true})}catch(e2){}}})})();</script>
+<script>
+const $=id=>document.getElementById(id);
+const SH=['round','emerald','oval','pear','marquise','cushion','trillion','heart','cabochon','crystal','rough'];
+// name,[c1,c2],shape,cat,diff,hardness,origin,facts
+const BASE=[
+['Diamond',['#f4fbff','#9fd3ee'],'round','Precious',1,'10','Botswana, Russia, Canada','April birthstone'],
+['Ruby',['#ff4a5e','#8e0a24'],'cushion','Precious',1,'9','Myanmar, Mozambique','July birthstone'],
+['Sapphire',['#4b78ff','#0b2a8a'],'oval','Precious',1,'9','Sri Lanka, Kashmir, Madagascar','September birthstone'],
+['Emerald',['#3de28a','#066e3c'],'emerald','Precious',1,'7.5–8','Colombia, Zambia','May birthstone'],
+['Amethyst',['#c58cff','#5b1fa3'],'oval','Quartz',1,'7','Brazil, Uruguay, Zambia','February birthstone'],
+['Citrine',['#ffd24a','#d27a07'],'cushion','Quartz',1,'7','Brazil, Spain','November birthstone'],
+['Topaz',['#ffc07a','#e0731f'],'pear','Semi-precious',1,'8','Brazil, Russia','November birthstone'],
+['Aquamarine',['#a9f0ff','#3aa8d6'],'emerald','Beryl',1,'7.5–8','Brazil, Nigeria','March birthstone'],
+['Garnet',['#c0213e','#4d0415'],'round','Semi-precious',1,'6.5–7.5','India, Africa, Sri Lanka','January birthstone'],
+['Peridot',['#c7f34a','#6aa10c'],'oval','Semi-precious',1,'6.5–7','Arizona, Pakistan, Egypt','August birthstone'],
+['Opal',['#e8f6ff','#ff7fd0'],'cabochon','Semi-precious',1,'5.5–6.5','Australia, Ethiopia','October birthstone'],
+['Pearl',['#ffffff','#d9cfc4'],'cabochon','Organic',1,'2.5–4.5','Oceans & freshwater','June birthstone'],
+['Turquoise',['#4fe0d0','#168d8a'],'cabochon','Semi-precious',1,'5–6','Iran, Southwest USA','December birthstone'],
+['Tanzanite',['#7f7bff','#2a1a9e'],'oval','Rare',2,'6.5–7','Tanzania only','December birthstone'],
+['Alexandrite',['#2fa17d','#a1245a'],'cushion','Rare',2,'8.5','Russia, Brazil, Sri Lanka','June birthstone'],
+['Morganite',['#ffc3c3','#f08f9f'],'round','Beryl',2,'7.5–8','Brazil, Madagascar','Pink beryl'],
+['Tourmaline',['#ff6fa8','#18a96c'],'emerald','Semi-precious',2,'7–7.5','Brazil, Africa','October birthstone'],
+['Spinel',['#ff5f6f','#a0122f'],'cushion','Rare',2,'8','Myanmar, Tanzania','Often mistaken for ruby'],
+['Zircon',['#7de8ff','#2a8cc0'],'round','Semi-precious',2,'6.5–7.5','Cambodia, Sri Lanka','December birthstone'],
+['Moonstone',['#eef3ff','#a9b8ff'],'cabochon','Semi-precious',1,'6–6.5','Sri Lanka, India','Adularescent glow'],
+['Lapis Lazuli',['#2a4bd8','#0a1c70'],'cabochon','Semi-precious',1,'5–5.5','Afghanistan','Flecked with gold pyrite'],
+['Jade',['#6fcf93','#1f7a4a'],'cabochon','Semi-precious',1,'6–7','Myanmar, Guatemala','Prized in China'],
+['Onyx',['#303038','#050507'],'cabochon','Semi-precious',1,'6.5–7','India, Brazil','Banded chalcedony, often black'],
+['Obsidian',['#1c1c24','#000'],'rough','Volcanic',1,'5–5.5','Volcanic regions','Volcanic glass'],
+['Amber',['#ffb830','#9a4d00'],'cabochon','Organic',1,'2–2.5','Baltic region','Fossilized tree resin'],
+['Jet',['#222','#000'],'cabochon','Organic',2,'2.5–4','Whitby, England','Fossilized wood'],
+['Coral',['#ff7a68','#c93a2b'],'rough','Organic',1,'3.5','Oceans','Made by marine animals'],
+['Rose Quartz',['#ffd1e0','#f29ab9'],'cabochon','Quartz',1,'7','Brazil, Madagascar','Pink quartz'],
+['Smoky Quartz',['#a99a8c','#4d4036'],'crystal','Quartz',1,'7','Brazil, Switzerland','Brown-grey quartz'],
+['Bloodstone',['#1f6b4a','#7a1010'],'cabochon','Semi-precious',2,'6.5–7','India','Green with red flecks'],
+['Malachite',['#14a870','#07402b'],'cabochon','Semi-precious',2,'3.5–4','Congo, Russia','Banded green copper mineral'],
+['Fluorite',['#a58bff','#33c7b0'],'cushion','Mineral',2,'4','China, Mexico','Glows under UV'],
+['Kunzite',['#f6b7ff','#c76be0'],'emerald','Rare',2,'6.5–7','Afghanistan, Brazil','Pink spodumene'],
+['Iolite',['#6a7ae0','#2a2f86'],'oval','Rare',2,'7–7.5','India, Sri Lanka','Called water sapphire'],
+['Sunstone',['#ffa05a','#c4521a'],'oval','Semi-precious',2,'6–6.5','Oregon, India','Sparkles with aventurescence'],
+['Larimar',['#8de4ff','#3b9ad0'],'cabochon','Rare',2,'4.5–5','Dominican Republic only','Blue pectolite'],
+['Rhodonite',['#f26a8a','#7a1a35'],'cabochon','Mineral',2,'5.5–6.5','Russia, Australia','Pink with black veins'],
+['Labradorite',['#4b6a8a','#1c2a44'],'cabochon','Semi-precious',2,'6–6.5','Canada, Madagascar','Flashy labradorescence'],
+['Pyrite',['#ecd275','#a07d1a'],'rough','Mineral',1,'6–6.5','Spain, Peru','Fool’s gold'],
+['Benitoite',['#3a5bff','#101c7a'],'trillion','Rare',2,'6–6.5','California','California’s state gem'],
+['Painite',['#b3401f','#4d1608'],'crystal','Rare',2,'8','Myanmar','Once the rarest mineral'],
+['Red Beryl',['#e0364a','#75101c'],'emerald','Rare',2,'7.5–8','Utah','Also called bixbite'],
+['Paraiba Tourmaline',['#37f0e0','#1096d6'],'pear','Rare',2,'7–7.5','Brazil, Mozambique','Neon blue-green'],
+['Rose Cut Heart Ruby',['#ff4a5e','#8e0a24'],'heart','Precious',2,'9','Myanmar','Heart-shaped red corundum'],
+['Agate',['#c9a27a','#6b4a34'],'cabochon','Quartz',1,'6.5–7','Brazil, India, Mexico','Banded chalcedony'],
+['Amazonite',['#6fe0c0','#2a9a8a'],'cabochon','Semi-precious',1,'6–6.5','Russia, Brazil, Colorado','Green feldspar'],
+['Ametrine',['#c58cff','#ffc24a'],'emerald','Quartz',2,'7','Bolivia','Half amethyst, half citrine'],
+['Ammolite',['#69d36a','#e0462f'],'cabochon','Organic',2,'3.5–4.5','Alberta, Canada','Fossilized ammonite shell'],
+['Andalusite',['#7fb34a','#8a3a22'],'emerald','Mineral',2,'6.5–7.5','Brazil, Spain','Shows pleochroism'],
+['Apatite',['#4fe4ff','#1a8fd0'],'oval','Mineral',2,'5','Brazil, Myanmar','Mineral in teeth and bones'],
+['Aragonite',['#ffd9a0','#c9904a'],'crystal','Mineral',2,'3.5–4','Spain, Morocco','Found in pearls'],
+['Aventurine',['#4fcf7a','#1c7a46'],'cabochon','Quartz',1,'6.5–7','India, Brazil','Glittery quartz'],
+['Azurite',['#2a5ae0','#0a1a6a'],'cabochon','Mineral',2,'3.5–4','Arizona, Morocco','Deep blue copper mineral'],
+['Beryl',['#c9f2c0','#6fbf8a'],'emerald','Beryl',1,'7.5–8','Brazil, Colombia','Family of emerald and aquamarine'],
+['Calcite',['#ffd980','#e0a030'],'crystal','Mineral',1,'3','Worldwide','Makes limestone and marble'],
+['Carnelian',['#ff8a4a','#b02a10'],'cabochon','Quartz',1,'6.5–7','India, Brazil','Orange-red chalcedony'],
+['Celestine',['#b8d8ff','#6a9ae0'],'crystal','Mineral',2,'3–3.5','Madagascar, Sicily','Named for the sky'],
+['Chalcedony',['#d8e4f0','#8aa0c0'],'cabochon','Quartz',2,'6.5–7','Worldwide','Microcrystalline quartz'],
+['Charoite',['#b25cd9','#4a1a7a'],'cabochon','Rare',2,'5–6','Siberia, Russia','Swirling purple, found in one place'],
+['Chrysoberyl',['#e8e060','#9aa81a'],'cushion','Rare',2,'8.5','Brazil, Sri Lanka','Cat\'s-eye and alexandrite family'],
+['Chrysocolla',['#40d8c8','#1a7a8a'],'cabochon','Mineral',2,'2.5–3.5','Arizona, Peru','Blue-green copper mineral'],
+['Chrysoprase',['#6fe08a','#2aa04a'],'cabochon','Quartz',2,'6.5–7','Australia','Apple-green chalcedony'],
+['Cinnabar',['#e0402a','#8a1208'],'rough','Mineral',2,'2–2.5','Spain, China','Mercury ore'],
+['Cordierite',['#6a7ae0','#3a2a86'],'oval','Mineral',2,'7–7.5','India, Sri Lanka','Same stone as iolite'],
+['Corundum',['#c0c8e0','#7a88b0'],'oval','Mineral',1,'9','Myanmar, Sri Lanka','Ruby and sapphire family'],
+['Cuprite',['#c0301a','#4a0a08'],'crystal','Mineral',2,'3.5–4','Namibia, Arizona','Ruby-red copper oxide'],
+['Danburite',['#f4fbff','#c0d8e8'],'emerald','Rare',2,'7–7.5','Mexico, Myanmar','Looks like diamond'],
+['Demantoid',['#5fe040','#1a7a1a'],'round','Rare',2,'6.5–7','Russia, Namibia','Green garnet with fire'],
+['Diopside',['#2a9a5a','#0a3a22'],'oval','Semi-precious',2,'5.5–6.5','Siberia, Pakistan','Chrome green stone'],
+['Dioptase',['#10d8a0','#067a5a'],'crystal','Rare',2,'5','Congo, Namibia','Emerald-green copper mineral'],
+['Epidote',['#a0c04a','#3a5a1a'],'crystal','Mineral',2,'6–7','Pakistan, Austria','Pistachio-green mineral'],
+['Grandidierite',['#4adcc8','#1a8a9a'],'oval','Rare',2,'7.5','Madagascar','Bluish-green rarity'],
+['Grossular',['#a0e060','#4a9a20'],'round','Semi-precious',2,'7','Canada, Kenya','Garnet group member'],
+['Hackmanite',['#d98af0','#6a5ae0'],'cabochon','Rare',2,'5.5–6','Afghanistan, Myanmar','Changes colour in sunlight'],
+['Hematite',['#7a7a8a','#22222a'],'cabochon','Mineral',1,'5–6.5','England, Brazil','Iron oxide'],
+['Heliodor',['#f4e860','#b8a010'],'emerald','Beryl',2,'7.5–8','Ukraine, Namibia','Golden beryl'],
+['Hessonite',['#e08a2a','#8a3a0a'],'round','Semi-precious',2,'7','Sri Lanka, India','Cinnamon garnet'],
+['Hiddenite',['#7fe090','#3aa05a'],'emerald','Rare',2,'6.5–7','North Carolina','Green spodumene'],
+['Howlite',['#f4f4f4','#b8b8c0'],'cabochon','Mineral',1,'3.5','California, Canada','White with grey veins'],
+['Jadeite',['#5fd08a','#1a7a4a'],'cabochon','Semi-precious',2,'6.5–7','Myanmar','Most prized jade'],
+['Jasper',['#c0502a','#6a1a08'],'cabochon','Quartz',1,'6.5–7','Worldwide','Opaque chalcedony'],
+['Kornerupine',['#4a9a6a','#1a4a3a'],'oval','Rare',2,'6.5','Madagascar, Tanzania','Collector\'s gem'],
+['Kyanite',['#4a7aff','#1a2a9a'],'crystal','Mineral',2,'4–7','Brazil, Nepal','Hardness varies by direction'],
+['Lepidolite',['#d89ae8','#8a4aa0'],'rough','Mineral',2,'2.5–3','Brazil, Madagascar','Lithium-rich mica'],
+['Marcasite',['#d8c870','#6a5a1a'],'rough','Mineral',1,'6–6.5','Worldwide','Victorian jewellery staple'],
+['Moissanite',['#f8ffff','#b0e0ff'],'round','Rare',2,'9.25','Created in labs','First found in a meteor crater'],
+['Moldavite',['#6a8a3a','#26361a'],'rough','Rare',2,'5.5','Czech Republic','Formed by a meteorite impact'],
+['Morion',['#2a2018','#0a0806'],'crystal','Quartz',2,'7','Scotland, Brazil','Nearly black quartz'],
+['Musgravite',['#a09ad0','#4a4a8a'],'oval','Rare',2,'8–8.5','Antarctica, Sri Lanka','Among the rarest gems'],
+['Nephrite',['#4a9a6a','#1a4a34'],'cabochon','Semi-precious',2,'6–6.5','New Zealand, China','The other jade'],
+['Petalite',['#f4f8ff','#c8d8e8'],'emerald','Rare',2,'6–6.5','Brazil, Namibia','Lithium mineral'],
+['Pietersite',['#c08a4a','#2a3a5a'],'cabochon','Rare',2,'6.5–7','Namibia, China','Chatoyant storm stone'],
+['Poudretteite',['#ffc0d8','#f08ab0'],'emerald','Rare',2,'5','Myanmar, Quebec','Extremely rare pink gem'],
+['Prasiolite',['#c9f0b0','#7ac070'],'emerald','Quartz',2,'7','Brazil','Green quartz'],
+['Prehnite',['#c0e0a0','#6a9a4a'],'cabochon','Mineral',2,'6–6.5','South Africa, Australia','First named for a person'],
+['Pyrope',['#d8203a','#5a0818'],'round','Semi-precious',2,'7–7.5','Czech Republic, USA','Red garnet'],
+['Realgar',['#ff6a2a','#a0200a'],'rough','Mineral',2,'1.5–2','Hunan, China','Arsenic sulfide'],
+['Rhodochrosite',['#ff7a9a','#c02a5a'],'cabochon','Mineral',2,'3.5–4','Argentina, Colorado','Banded pink manganese mineral'],
+['Rhodolite',['#d8305a','#7a0a2a'],'round','Semi-precious',2,'7–7.5','Tanzania, India','Raspberry garnet'],
+['Rubellite',['#ff3a7a','#a0104a'],'emerald','Rare',2,'7–7.5','Brazil, Nigeria','Red-pink tourmaline'],
+['Rutile',['#d8602a','#4a1808'],'crystal','Mineral',2,'6–6.5','Brazil, Australia','Golden needles in quartz'],
+['Sardonyx',['#d86a3a','#2a1a14'],'cabochon','Quartz',2,'6.5–7','India, Brazil','Banded red and white'],
+['Scapolite',['#f0e0a0','#c0a050'],'oval','Mineral',2,'5.5–6','Tanzania, Myanmar','Often cat\'s-eye'],
+['Selenite',['#f8f8f4','#c8c8c0'],'crystal','Mineral',1,'2','Mexico, Morocco','Form of gypsum'],
+['Seraphinite',['#2a8a5a','#0a3a2a'],'cabochon','Mineral',2,'4–5','Siberia','Feathery green clinochlore'],
+['Serendibite',['#2a4a8a','#0a1a3a'],'oval','Rare',2,'6.5–7','Sri Lanka','Few cut stones exist'],
+['Serpentine',['#8ac05a','#3a6a1a'],'cabochon','Mineral',1,'2.5–5.5','Worldwide','Green and snake-skin patterned'],
+['Sillimanite',['#a0b0c8','#5a6a8a'],'oval','Mineral',2,'6.5–7.5','Myanmar, India','Fibrous mineral'],
+['Smithsonite',['#6af0d0','#2aa0a0'],'cabochon','Mineral',2,'4–4.5','Namibia, Mexico','Zinc carbonate'],
+['Sodalite',['#3a58d8','#0a1a6a'],'cabochon','Semi-precious',1,'5.5–6','Canada, Brazil','Deep blue with white veins'],
+['Spessartine',['#ff9a2a','#c04a0a'],'round','Semi-precious',2,'7–7.5','Namibia, Nigeria','Orange garnet'],
+['Sphalerite',['#e0a030','#6a3a0a'],'cushion','Mineral',2,'3.5–4','Spain, Mexico','Zinc ore with huge fire'],
+['Sphene',['#c8e04a','#6a8a1a'],'cushion','Rare',2,'5–5.5','Madagascar, Brazil','Also called titanite'],
+['Spodumene',['#f0c0ff','#b080d0'],'emerald','Mineral',2,'6.5–7','Afghanistan, Brazil','Kunzite and hiddenite source'],
+['Staurolite',['#8a5a3a','#3a2018'],'crystal','Mineral',2,'7–7.5','Georgia, Russia','Forms natural crosses'],
+['Sugilite',['#a03ad0','#4a0a7a'],'cabochon','Rare',2,'5.5–6.5','South Africa','Rich purple'],
+['Taaffeite',['#d8a0e8','#8a5aa0'],'oval','Rare',2,'8–8.5','Sri Lanka, Tanzania','First found in a jeweller\'s shop'],
+['Tektite',['#3a3028','#0a0806'],'rough','Rare',2,'5–6','Thailand, Australia','Formed by meteorite impacts'],
+['Thulite',['#ff8aa8','#c02a5a'],'cabochon','Mineral',2,'6–7','Norway','Pink zoisite'],
+['Tsavorite',['#2ae070','#067a34'],'oval','Rare',2,'7–7.5','Kenya, Tanzania','Vivid green garnet'],
+['Ulexite',['#f0f4f8','#b8c4d0'],'cabochon','Mineral',2,'2.5','California, Chile','Called TV stone'],
+['Unakite',['#d88a6a','#4a7a3a'],'cabochon','Mineral',2,'6–7','Tennessee, South Africa','Pink and green granite'],
+['Uvarovite',['#1ac05a','#05502a'],'crystal','Rare',2,'6.5–7.5','Russia, Finland','Rare green garnet'],
+['Variscite',['#6adfa0','#2a9a6a'],'cabochon','Mineral',2,'3.5–4.5','Utah, Nevada','Green phosphate mineral'],
+['Vesuvianite',['#8ac04a','#3a6a1a'],'oval','Mineral',2,'6–7','Italy, Canada','Also called idocrase'],
+['Zoisite',['#8a8ae8','#3a3aa0'],'emerald','Mineral',2,'6.5','Tanzania','Tanzanite\'s parent mineral']
+].map(a=>({n:a[0],c:a[1],s:a[2],cat:a[3],d:a[4],h:a[5],o:a[6],f:a[7],custom:0}));
+BASE.splice(BASE.findIndex(g=>g.n==='Rose Cut Heart Ruby'),1);
+
+const DEF={guesses:6,blur:16,style:'blur',hints:'1',hintStyle:'light',input:'type',choices:6,repeat:false,auto:false,limit:0,pen:0,cats:null,diff:'0',acc:'#4f6df0',theme:'dark',showTimer:true,live:true,showStats:true,info:true,bg:'dark',rot:true,one:false,startHint:true,level:'normal'};
+let O=Object.assign({},DEF,JSON.parse(localStorage.getItem('gemgle_o')||'{}'));
+let CUSTOM=JSON.parse(localStorage.getItem('gemgle_c')||'[]');
+let S=JSON.parse(sessionStorage.getItem('gemgle_s')||'{"times":[],"played":0,"won":0,"seen":[]}');
+const allGems=()=>BASE.concat(CUSTOM);
+const cats=()=>[...new Set(allGems().map(g=>g.cat))];
+const save=()=>{localStorage.setItem('gemgle_o',JSON.stringify(O));localStorage.setItem('gemgle_c',JSON.stringify(CUSTOM));sessionStorage.setItem('gemgle_s',JSON.stringify(S))};
+
+// ---------- Drawing
+function rng(seed){let s=seed>>>0||1;return()=>((s=Math.imul(s^s>>>15,2246822507)^Math.imul(s^s>>>13,3266489909),(s^=s>>>16)>>>0)/4294967296)}
+function shapePts(type,r,R){const P=[];const n=(k,f)=>{for(let i=0;i<k;i++){const a=i/k*Math.PI*2-Math.PI/2;P.push(f(a,i))}};
+ switch(type){
+ case 'round':n(48,a=>[Math.cos(a)*r,Math.sin(a)*r]);break;
+ case 'oval':n(48,a=>[Math.cos(a)*r*.78,Math.sin(a)*r]);break;
+ case 'cushion':n(48,a=>{const c=Math.cos(a),s=Math.sin(a),p=3.2;const k=Math.pow(Math.abs(c)**p+Math.abs(s)**p,-1/p);return[c*k*r*.9,s*k*r*.9]});break;
+ case 'emerald':return [[-.6,-1],[.6,-1],[.9,-.6],[.9,.6],[.6,1],[-.6,1],[-.9,.6],[-.9,-.6]].map(p=>[p[0]*r*.82,p[1]*r]);
+ case 'pear':n(48,a=>{const t=(a+Math.PI/2);const w=Math.sin(t/2)**1.0;const y=-Math.cos(t);return [Math.sin(t)*r*.8*(1-Math.max(0,-Math.cos(t))*0.0)*(Math.cos(t/2)>0?1:1)*Math.pow(Math.abs(Math.sin(t/2)),0.0),0]});P.length=0;
+  for(let i=0;i<48;i++){const t=i/48*Math.PI*2;const x=Math.sin(t),y=-Math.cos(t);const k=y>0?1:(1-(-y)*.0);const w=0.85*(y>0? 1:(1+y*0.95));P.push([x*r*.8*(y<0?(1+y*.9):1),y*r])}break;
+ case 'marquise':n(48,a=>{const c=Math.cos(a),s=Math.sin(a);return[c*r*.5*(1-Math.abs(s)*.35),s*r*1.05]});break;
+ case 'trillion':n(3,a=>[Math.cos(a)*r*1.05,Math.sin(a)*r*1.05+r*.1]);break;
+ case 'heart':n(60,a=>{const t=a+Math.PI/2;const x=16*Math.sin(t)**3,y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));return[x*r/17,y*r/17+r*.1]});break;
+ case 'cabochon':n(48,a=>[Math.cos(a)*r*.85,Math.sin(a)*r*.7]);break;
+ case 'crystal':return [[-.35,-1.05],[.35,-1.05],[.55,-.7],[.5,.8],[0,1.0],[-.5,.8],[-.55,-.7]].map(p=>[p[0]*r*1.1,p[1]*r]);
+ case 'rough':{const k=11;for(let i=0;i<k;i++){const a=i/k*Math.PI*2;const m=.7+R()*.35;P.push([Math.cos(a)*r*m,Math.sin(a)*r*m*.9])}break}
+ }
+ return P}
+function hex(h){return [1,3,5].map(i=>parseInt(h.substr(i,2),16))}
+function mix(a,b,t){return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`}
+function drawGem(g,seed,force){
+ const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,R=rng(seed);
+ const bgs={dark:['#1a1d26','#07080b'],light:['#f1f3f8','#b9c0cf'],velvet:['#5a1a3a','#1a0614']};
+ const bg=x.createRadialGradient(W/2,W/2,20,W/2,W/2,W*.7);bg.addColorStop(0,bgs[O.bg][0]);bg.addColorStop(1,bgs[O.bg][1]);x.fillStyle=bg;x.fillRect(0,0,W,W);
+ x.save();x.translate(W/2,W/2);const rv=R();if(O.rot||force)x.rotate((rv-.5)*.7);
+ const r=W*.34,P=shapePts(g.s,r,R),c1=hex(g.c[0]),c2=hex(g.c[1]);
+ x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=30;x.shadowOffsetY=14;
+ x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();
+ const gr=x.createLinearGradient(-r,-r,r,r);gr.addColorStop(0,mix(c1,[255,255,255],.25));gr.addColorStop(.5,mix(c1,c2,.5));gr.addColorStop(1,mix(c2,[0,0,0],.2));x.fillStyle=gr;x.fill();
+ x.shadowColor='transparent';x.save();x.clip();
+ const soft=g.s==='cabochon';
+ if(soft){const rg=x.createRadialGradient(-r*.25,-r*.3,5,0,0,r);rg.addColorStop(0,'rgba(255,255,255,.55)');rg.addColorStop(.35,'rgba(255,255,255,.05)');rg.addColorStop(1,'rgba(0,0,0,.4)');x.fillStyle=rg;x.fillRect(-r,-r,2*r,2*r);
+  if(g.n==='Opal'||g.n==='Moonstone'){for(let i=0;i<14;i++){x.fillStyle=`hsla(${R()*360},90%,65%,.35)`;x.beginPath();x.arc((R()-.5)*r,(R()-.5)*r*.8,10+R()*28,0,7);x.fill()}}
+  if(g.n==='Lapis Lazuli')for(let i=0;i<40;i++){x.fillStyle='#e8c14f';x.fillRect((R()-.5)*r*1.6,(R()-.5)*r*1.2,3,3)}
+  if(['Malachite','Rhodonite','Onyx','Jade'].includes(g.n)){x.lineWidth=5;for(let i=0;i<8;i++){x.strokeStyle=`rgba(0,0,0,${.1+R()*.25})`;x.beginPath();x.arc(0,0,i*r*.13+8,R()*3,R()*3+3);x.stroke()}}
+  if(g.n==='Pearl'){x.fillStyle='rgba(255,255,255,.4)';x.beginPath();x.arc(-r*.3,-r*.3,r*.2,0,7);x.fill()}
+ } else {
+  const m=P.length,inner=P.map(p=>[p[0]*.55,p[1]*.55]),tbl=P.map(p=>[p[0]*.28,p[1]*.28]);
+  const step=m>16?Math.ceil(m/16):1;
+  for(let i=0;i<m;i++){const j=(i+1)%m;
+   const shade=(k)=>{const t=R();return `rgba(${R()>.5?'255,255,255':'0,0,0'},${.05+t*.28})`};
+   [[P[i],P[j],inner[j],inner[i]],[inner[i],inner[j],tbl[j],tbl[i]]].forEach(q=>{x.fillStyle=shade();x.beginPath();q.forEach((p,k)=>k?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.fill()});
+   if(i%step===0){x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.beginPath();x.moveTo(P[i][0],P[i][1]);x.lineTo(inner[i][0],inner[i][1]);x.lineTo(tbl[i][0],tbl[i][1]);x.stroke()}}
+  x.fillStyle='rgba(255,255,255,.18)';x.beginPath();tbl.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.fill();
+  x.strokeStyle='rgba(255,255,255,.5)';x.lineWidth=2;x.stroke();
+ }
+ x.restore();
+ x.lineWidth=4;x.strokeStyle='rgba(255,255,255,.55)';x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.closePath();x.stroke();
+ x.restore();
+ // sparkles
+ for(let i=0;i<4;i++){const sx=W*(.25+R()*.5),sy=W*(.25+R()*.5);x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=3;x.beginPath();x.moveTo(sx-14,sy);x.lineTo(sx+14,sy);x.moveTo(sx,sy-14);x.lineTo(sx,sy+14);x.stroke()}
+}
+let snap=null;
+function applyBlur(level){ // level 0..max => fully blurred..clear
+ const cv=$('cv'),max=O.guesses;const frac=Math.max(0,1-level/max);const px=O.blur*frac*frac*1.0+ (level>=max?0:0);
+ cv.style.transform='';cv.style.filter='';
+ if(O.style==='pixel'){const size=Math.max(1,Math.round(1+ (O.blur*1.2)*frac));const w=Math.ceil(480/size);const t=document.createElement('canvas');t.width=t.height=w;t.getContext('2d').drawImage(snap,0,0,w,w);const x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,480,480);x.drawImage(t,0,0,480,480);return}
+ const x=cv.getContext('2d');x.clearRect(0,0,480,480);x.drawImage(snap,0,0);
+ let f=`blur(${px}px)`;if(O.style==='gray')f+=` grayscale(${frac})`;
+ cv.style.filter=f;
+ if(O.style==='zoom'){cv.style.transform=`scale(${1+frac*1.1})`}
+}
+
+// ---------- Game
+let started=false;function startTimer(){if(started||over)return;started=true;tStart=performance.now();clearInterval(tRaf);tRaf=setInterval(tick,30);tick()}
+let G=null,tStart=0,tRaf=0,over=false,guesses=[],elapsed=0,penalty=0,pool=[];
+const fmt=ms=>{ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=Math.floor(ms%60000/1000),c=Math.floor(ms%1000/10);return `${m}:${String(s).padStart(2,'0')}.${String(c).padStart(2,'0')}`};
+function currentPool(){const sel=O.cats||cats();return allGems().filter(g=>sel.includes(g.cat)&&(O.diff==='0'||g.d==+O.diff||g.custom)&&(!O.one||!g.n.includes(' ')))}
+function hintsFor(g){const L=O.hintStyle==='light';
+ const H=[['Colour family',colorName(g.c[0])],['Mohs hardness',g.h],['Category',g.cat],['Found in',g.o],['Fun fact',g.f]];
+ if(!L)H[0]=['Colour',colorName(g.c[0])];
+ return H.concat([['Starts with',g.n[0]],['Letters',g.n.replace(/[^ ]/g,'').length?g.n.length+' (incl. spaces)':g.n.length]]).map(h=>h)}
+function colorName(h){const [r,g,b]=hex(h);const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx<60)return 'Dark / black';if(mn>215)return 'Clear / white';
+ let d=mx-mn;if(d<25)return 'Grey';let hh;if(mx==r)hh=((g-b)/d+6)%6;else if(mx==g)hh=(b-r)/d+2;else hh=(r-g)/d+4;hh*=60;
+ return hh<15||hh>=340?'Red':hh<40?'Orange':hh<70?'Yellow':hh<170?'Green':hh<200?'Teal / cyan':hh<255?'Blue':hh<300?'Purple':'Pink'}
+let MODE='random',SEED='',CH=[];
+function hs(str){let h=1779033703^str.length;for(let i=0;i<str.length;i++){h=Math.imul(h^str.charCodeAt(i),3432918353);h=h<<13|h>>>19}h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);return (h^=h>>>16)>>>0}
+function gemFromSeed(s){if(s.startsWith('my:')){const n=s.split(':')[1];const g=CUSTOM.find(c=>c.n===n);if(g)return g}const L=BASE.slice().sort((a,b)=>a.n<b.n?-1:1);return L[hs(s)%L.length]}
+function todaySeed(){const d=new Date();return 'D'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function randomSeed(){const rs=()=>Math.random().toString(36).slice(2,8);const cust=pool.filter(g=>g.custom);
+ if(cust.length&&Math.random()<cust.length/pool.length){const g=cust[Math.floor(Math.random()*cust.length)];return 'my:'+g.n+':'+rs()}
+ for(let pass=0;pass<2;pass++){for(let i=0;i<600;i++){const s=rs();const g=gemFromSeed(s);if(pool.includes(g)&&(pass||O.repeat||!S.seen.includes(g.n)))return s}S.seen=[]}
+ return rs()}
+function saveDaily(done,win,t){localStorage.setItem('gemgle_daily',JSON.stringify({seed:SEED,guesses,done,win,time:t||0}))}
+function newGem(mode,seed){
+ if(typeof mode!=='string')mode='random';
+ if(mode==='daily')seed=todaySeed();
+ else if(mode==='seed'){seed=(seed||'').trim();if(!seed)return}
+ else{pool=currentPool();if(!pool.length){alert('No gems in pool – enable some categories.');return}seed=randomSeed()}
+ MODE=mode;SEED=seed;G=gemFromSeed(seed);
+ if(mode!=='random')pool=allGems();
+ if(mode==='random')S.seen.push(G.n);
+ over=false;guesses=[];penalty=0;$('result').innerHTML='';
+ const r=rng(hs(seed+'ch'));
+ CH=pool.filter(g=>g.n!==G.n).map(g=>[r(),g.n]).sort((a,b)=>a[0]-b[0]).slice(0,Math.max(2,O.choices-1)).map(a=>a[1]);CH.push(G.n);CH.sort();
+ drawGem(G,hs(seed+'img'),mode!=='random');
+ $('seedShow').textContent=seed;$('seedMsg').textContent='';
+ $('mode').textContent=mode==='daily'?'DAILY GEM':mode==='seed'?'SEED RUN':'RANDOM GEM';
+ $('mR').classList.toggle('on',mode==='random');$('mD').classList.toggle('on',mode==='daily');$('mS').classList.toggle('on',mode==='seed');
+ snap=document.createElement('canvas');snap.width=snap.height=480;snap.getContext('2d').drawImage($('cv'),0,0);
+ let restored=false;
+ if(mode==='daily'){try{const d=JSON.parse(localStorage.getItem('gemgle_daily')||'null');if(d&&d.seed===seed){guesses=d.guesses.slice();if(d.done){over=true;restored=true;elapsed=d.time;$('result').innerHTML=d.win?`<div class="result win">Today’s gem solved in<big>${fmt(d.time)}</big>${guesses.length} guess${guesses.length>1?'es':''} · ${G.n}<br><small style="color:var(--mute)">Come back tomorrow for a new one</small></div>`:`<div class="result lose">Today’s gem was<big>${G.n}</big><small style="color:var(--mute)">Come back tomorrow</small></div>`}}}catch(e){}}
+ applyBlur(0);render();save();if(restored){$('timer').textContent=fmt(elapsed);return}
+ clearInterval(tRaf);started=false;elapsed=0;$('timer').textContent=fmt(0);$('timer').classList.remove('run');if(O.input==='choice')startTimer();
+}
+function tick(){if(over||!started)return;elapsed=performance.now()-tStart+penalty*1000;
+ if(O.limit>0&&elapsed>=O.limit*1000){elapsed=O.limit*1000;finish(false,true)}
+ $('timer').textContent=O.live?fmt(elapsed):'⏱';$('timer').classList.add('run')}
+function render(){
+ const n=O.guesses;
+ $('guessCount').textContent=`${guesses.length} of ${n} guesses used`;
+ $('rows').innerHTML=Array.from({length:n},(_,i)=>{const g=guesses[i];if(!g)return '<div class="row"></div>';
+  const ok=g.toLowerCase()===G.n.toLowerCase();const gg=allGems().find(z=>z.n===g);const close=!ok&&gg&&(gg.cat===G.cat||colorName(gg.c[0])===colorName(G.c[0]));
+  return `<div class="row ${ok?'good':close?'close':'bad'}"><span>${g}</span><small>${ok?'✓':close?(gg.cat===G.cat?'same family':'similar colour'):'✗'}</small></div>`}).join('');
+ const H=hintsFor(G),shown=[];
+ if(O.hints!=='0'){const k=guesses.length+(O.startHint?1:0);for(let i=0;i<k&&i<H.length;i++)shown.push(H[i])}
+ if(over&&O.hints!=='0')for(let i=shown.length;i<Math.min(5,H.length);i++)shown.push(H[i]);
+ $('hints').innerHTML=shown.map(h=>`<div><span>${h[0]}:</span> <b>${h[1]}</b></div>`).join('');
+ applyBlur(over?O.guesses:guesses.length);
+ $('timer').style.display=O.showTimer?'':'none';$('statsCard').style.display=O.showStats?'':'none';
+ buildInput();stats();
+}
+function buildInput(){const a=$('inputArea');
+ if(over){a.innerHTML=`<div class="inputbar"><button class="btn" style="flex:1;padding:13px" id="nx">Next gem →</button></div>`;$('nx').onclick=newGem;return}
+ if(O.input==='choice'){
+  
+  a.innerHTML=`<div class="choices">${CH.map(n=>`<button ${guesses.includes(n)?'disabled':''} data-n="${n}">${n}</button>`).join('')}</div>`;
+  a.querySelectorAll('button').forEach(b=>b.onclick=()=>submit(b.dataset.n));
+ } else {
+  a.innerHTML=`<div class="inputbar"><div id="sugg"></div><input type="text" id="gi" placeholder="Start typing to start the timer…" autocomplete="off"><button class="btn" id="gb">✓</button></div>`;
+  const gi=$('gi'),sg=$('sugg');
+  gi.oninput=()=>{if(gi.value)startTimer();const v=gi.value.toLowerCase();const m=v?pool.concat(allGems().filter(g=>!pool.includes(g))).filter(g=>g.n.toLowerCase().includes(v)&&!guesses.includes(g.n)).slice(0,8):[];sg.style.display=m.length?'block':'none';sg.innerHTML=m.map(g=>`<div>${g.n}</div>`).join('');sg.querySelectorAll('div').forEach(d=>d.onclick=()=>{gi.value=d.textContent;sg.style.display='none';gi.focus()})};
+  gi.onkeydown=e=>{if(e.key==='Enter')go()};$('gb').onclick=go;gi.focus();
+  function go(){const v=gi.value.trim().toLowerCase();const m=allGems().find(g=>g.n.toLowerCase()===v);if(!m){gi.style.borderColor='var(--bad)';setTimeout(()=>gi.style.borderColor='',500);return}if(guesses.includes(m.n))return;submit(m.n)}
+ }}
+function submit(name){if(over)return;startTimer();guesses.push(name);if(MODE==='daily')saveDaily(false);
+ if(name===G.n){elapsed=performance.now()-tStart+penalty*1000;return finish(true)}
+ penalty+=+O.pen;if(guesses.length>=O.guesses)return finish(false);render()}
+function finish(win,timeout){if(over)return;over=true;clearInterval(tRaf);
+ const t=elapsed;if(MODE==='daily')saveDaily(true,win,t);$('timer').textContent=fmt(t);$('timer').classList.remove('run');S.played++;
+ if(win){S.won++;S.times.push(t)}else S.times.push(null);
+ const info=O.info?`<small style="color:var(--mute)">Hardness ${G.h} · ${G.cat} · ${G.o}</small>`:'';
+ $('result').innerHTML=win?`<div class="result win">Solved in<big>${fmt(t)}</big>${guesses.length} guess${guesses.length>1?'es':''} · ${G.n}<br>${info}</div>`:`<div class="result lose">${timeout?'Time’s up! ':''}It was<big>${G.n}</big>${info}</div>`;
+ save();render();
+ if(win&&O.auto)setTimeout(()=>{if(over)newGem()},2500)}
+function stats(){const w=S.times.filter(t=>t!=null);
+ $('sBest').textContent=w.length?fmt(Math.min(...w)):'–';$('sWorst').textContent=w.length?fmt(Math.max(...w)):'–';
+ $('sAvg').textContent=w.length?fmt(w.reduce((a,b)=>a+b,0)/w.length):'–';$('sWins').textContent=S.won+'/'+S.played;
+ $('bestLine').textContent=w.length?'Best '+fmt(Math.min(...w)):'No best yet';
+ const last=S.times.slice(-10).reverse(),b=w.length?Math.min(...w):0,wo=w.length?Math.max(...w):0;
+ $('hist').innerHTML=last.length?last.map((t,i)=>t==null?`<div class="f"><span>#${S.times.length-i}</span><span>missed</span></div>`:`<div class="${w.length>1&&t===b?'b':w.length>1&&t===wo?'w':''}"><span>#${S.times.length-i}</span><span>${fmt(t)}${w.length>1&&t===b?' ★ best':w.length>1&&t===wo?' worst':''}</span></div>`).join(''):'<div><span>No gems solved yet</span></div>'}
+
+// ---------- Settings
+function theme(){const r=document.documentElement.style;r.setProperty('--acc',O.acc);
+ const T={dark:['#0f1115','#171a21','#262b36','#2f3542','#e8ebf2','#8a93a6'],light:['#eef0f5','#ffffff','#e4e7ef','#cfd4e0','#14171f','#667085'],black:['#000','#0a0a0c','#17181d','#25262e','#f0f0f5','#80869a']}[O.theme];
+ ['--bg','--card','--key','--line','--text','--mute'].forEach((k,i)=>r.setProperty(k,T[i]))}
+function openSet(){const m={oGuesses:'guesses',oBlur:'blur',oStyle:'style',oHints:'hints',oHintStyle:'hintStyle',oInput:'input',oChoices:'choices',oLimit:'limit',oPen:'pen',oDiff:'diff',oAcc:'acc',oTheme:'theme',oBg:'bg'};
+ for(const k in m)$(k).value=O[m[k]];
+ const b={oRepeat:'repeat',oAuto:'auto',oShowTimer:'showTimer',oLive:'live',oShowStats:'showStats',oInfo:'info',oRot:'rot',oOne:'one',oStart:'startHint'};for(const k in b)$(k).checked=O[b[k]];
+ const sel=O.cats||cats();$('oCats').innerHTML=cats().map(c=>`<label><input type="checkbox" value="${c}" ${sel.includes(c)?'checked':''}><span>${c}</span></label>`).join('');
+ $('cShape').innerHTML=SH.map(s=>`<option>${s}</option>`).join('');dSet.showModal()}
+function saveSet(){const m={oGuesses:'guesses',oBlur:'blur',oChoices:'choices',oLimit:'limit',oPen:'pen'};for(const k in m)O[m[k]]=+$(k).value;
+ ({oStyle:'style',oHints:'hints',oHintStyle:'hintStyle',oInput:'input',oDiff:'diff',oAcc:'acc',oTheme:'theme',oBg:'bg'});
+ for(const [k,v] of Object.entries({oStyle:'style',oHints:'hints',oHintStyle:'hintStyle',oInput:'input',oDiff:'diff',oAcc:'acc',oTheme:'theme',oBg:'bg'}))O[v]=$(k).value;
+ for(const [k,v] of Object.entries({oRepeat:'repeat',oAuto:'auto',oShowTimer:'showTimer',oLive:'live',oShowStats:'showStats',oInfo:'info',oRot:'rot',oOne:'one',oStart:'startHint'}))O[v]=$(k).checked;
+ O.guesses=Math.min(12,Math.max(1,O.guesses));O.level='custom';syncLevel();
+ O.cats=[...document.querySelectorAll('#oCats input:checked')].map(i=>i.value);if(!O.cats.length)O.cats=null;
+ save();theme();dSet.close();newGem()}
+$('bSave').onclick=saveSet;$('bSet').onclick=openSet;$('bHelp').onclick=()=>dHelp.showModal();$('bStats').onclick=()=>$('statsCard').scrollIntoView({behavior:'smooth'});
+$('bNew').onclick=()=>{if(!over&&started){S.played++;S.times.push(null);}newGem(MODE==='daily'?'random':MODE==='seed'?'random':'random')};
+$('bReset').onclick=()=>{S={times:[],played:0,won:0,seen:[]};save();dSet.close();newGem()};
+$('cAdd').onclick=()=>{const n=$('cName').value.trim();if(!n)return;CUSTOM.push({n,c:[$('cC1').value,$('cC2').value],s:$('cShape').value,cat:'Custom',d:1,h:'?',o:'Unknown',f:$('cHint').value||'Custom gem',custom:1});$('cName').value='';save();$('cName').placeholder='Added '+n+'!'};
+window.addEventListener('error',e=>{document.body.insertAdjacentHTML('afterbegin','<pre style="color:#f66">Error: '+e.message+'</pre>')});
+const PRE={easy:{guesses:7,blur:8,style:'blur',hints:'1',hintStyle:'strong',startHint:true,input:'choice',choices:4,diff:'1',limit:0,pen:0},
+ normal:{guesses:6,blur:16,style:'blur',hints:'1',hintStyle:'strong',startHint:true,input:'type',diff:'0',limit:0,pen:0},
+ hard:{guesses:5,blur:34,style:'blur',hints:'1',hintStyle:'light',startHint:false,input:'type',diff:'0',limit:0,pen:0}};
+function syncLevel(){document.querySelectorAll('#lv button').forEach(b=>b.classList.toggle('on',b.dataset.l===O.level))}
+document.querySelectorAll('#lv button').forEach(b=>b.onclick=()=>{Object.assign(O,PRE[b.dataset.l]);O.level=b.dataset.l;save();syncLevel();MODE==='daily'?newGem('daily'):MODE==='seed'?newGem('seed',SEED):newGem()});
+if(O.level&&PRE[O.level])Object.assign(O,PRE[O.level]);syncLevel();
+$('mR').onclick=()=>newGem('random');$('mD').onclick=()=>newGem('daily');
+$('mS').onclick=()=>newGem('seed',$('seedIn').value);$('seedIn').onkeydown=e=>{if(e.key==='Enter')newGem('seed',$('seedIn').value)};
+$('cpSeed').onclick=()=>{try{navigator.clipboard.writeText(SEED)}catch(e){}$('seedMsg').textContent='copied';};
+theme();{const hh=decodeURIComponent(location.hash.slice(1));hh?newGem('seed',hh):newGem();}
+</script></body></html>
